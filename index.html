@@ -1,365 +1,497 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🎄 圣诞猜猜乐</title>
-<style>
-* { margin:0; padding:0; box-sizing:border-box; }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>圣诞小问卷</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
 
-body {
-  font-family: "PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-  min-height:100vh;
-  background: linear-gradient(160deg,#081c33 0%,#143d5e 45%,#1f5c43 100%);
-  color:#fff;
-  overflow-x:hidden;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:16px;
-}
+        body {
+            background: linear-gradient(135deg, #1a472a 0%, #2d5a3d 50%, #8b2323 100%);
+            min-height: 100vh;
+            color: white;
+            position: relative;
+            overflow-x: hidden;
+        }
 
-/* 飘雪 */
-.snowflake {
-  position:fixed;
-  top:-40px;
-  color:#fff;
-  user-select:none;
-  pointer-events:none;
-  opacity:.7;
-  animation: snowfall linear infinite;
-  z-index:0;
-}
-@keyframes snowfall {
-  to { transform: translateY(110vh) rotate(360deg); }
-}
+        /* 圣诞雪花装饰 */
+        .snowflake {
+            position: absolute;
+            color: white;
+            font-size: 1rem;
+            opacity: 0.7;
+            animation: fall linear infinite;
+            z-index: 1;
+        }
 
-/* 主卡片 */
-.card {
-  position:relative;
-  z-index:1;
-  width:100%;
-  max-width:520px;
-  background:rgba(255,255,255,.06);
-  backdrop-filter:blur(10px);
-  border:1px solid rgba(255,255,255,.18);
-  border-radius:24px;
-  box-shadow:0 20px 60px rgba(0,0,0,.45);
-  padding:28px 24px 32px;
-}
+        @keyframes fall {
+            0% { transform: translateY(-10vh); }
+            100% { transform: translateY(110vh); }
+        }
 
-.title {
-  text-align:center;
-  font-size:26px;
-  font-weight:800;
-  letter-spacing:2px;
-  background:linear-gradient(90deg,#ffd76a,#ff9d5c,#ff6f61);
-  -webkit-background-clip:text;
-  -webkit-text-fill-color:transparent;
-  margin-bottom:4px;
-}
+        /* 答案查看入口图标 */
+        .admin-icon {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            width: 50px;
+            height: 50px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 100;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+        }
 
-.subtitle {
-  text-align:center;
-  font-size:13px;
-  color:rgba(255,255,255,.75);
-  margin-bottom:18px;
-}
+        .admin-icon:hover {
+            background: rgba(255,255,255,0.4);
+            transform: scale(1.1);
+        }
 
-/* 进度条 */
-.progress-wrap { margin-bottom:20px; }
-.progress-text {
-  display:flex;
-  justify-content:space-between;
-  font-size:13px;
-  color:rgba(255,255,255,.8);
-  margin-bottom:8px;
-}
-.progress-bar {
-  height:8px;
-  background:rgba(255,255,255,.15);
-  border-radius:99px;
-  overflow:hidden;
-}
-.progress-fill {
-  height:100%;
-  width:0%;
-  background:linear-gradient(90deg,#ff5e62,#ff9966);
-  border-radius:99px;
-  transition:width .35s ease;
-}
+        .admin-icon svg {
+            width: 28px;
+            height: 28px;
+            fill: white;
+        }
 
-/* 题目页 */
-.page { display:none; animation:fadeIn .35s ease; }
-.page.active { display:block; }
-@keyframes fadeIn {
-  from { opacity:0; transform:translateY(14px); }
-  to { opacity:1; transform:translateY(0); }
-}
+        /* 主容器 */
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 80px 20px 40px;
+            position: relative;
+            z-index: 2;
+        }
 
-.q-badge {
-  display:inline-block;
-  background:rgba(255,255,255,.14);
-  border:1px solid rgba(255,255,255,.25);
-  border-radius:99px;
-  padding:4px 14px;
-  font-size:13px;
-  margin-bottom:12px;
-}
+        .page {
+            display: none;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 40px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
 
-.question {
-  font-size:20px;
-  font-weight:700;
-  line-height:1.5;
-  margin-bottom:20px;
-}
+        .page.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
 
-.options { display:flex; flex-direction:column; gap:12px; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
 
-.option {
-  width:100%;
-  text-align:left;
-  padding:14px 18px;
-  border-radius:14px;
-  background:rgba(255,255,255,.09);
-  border:2px solid transparent;
-  color:#fff;
-  font-size:16px;
-  cursor:pointer;
-  transition:all .2s;
-  display:flex;
-  align-items:center;
-  gap:12px;
-}
-.option:hover { background:rgba(255,255,255,.18); transform:translateY(-2px); }
-.option.selected {
-  background:linear-gradient(135deg,#ffd76a,#ff9d5c);
-  color:#5a3b00;
-  border-color:#fff3c4;
-  font-weight:700;
-  box-shadow:0 6px 18px rgba(255,180,80,.35);
-}
-.option .letter {
-  flex:none;
-  width:30px; height:30px;
-  border-radius:50%;
-  display:flex; align-items:center; justify-content:center;
-  background:rgba(255,255,255,.15);
-  font-size:14px;
-  font-weight:700;
-}
-.option.selected .letter { background:rgba(90,59,0,.18); }
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+            color: #ffd700;
+            text-shadow: 0 2px 10px rgba(255,215,0,0.3);
+        }
 
-/* 按钮 */
-.btns { display:flex; justify-content:space-between; gap:12px; margin-top:26px; }
-.btn {
-  padding:12px 22px;
-  border:none;
-  border-radius:99px;
-  font-size:15px;
-  font-weight:700;
-  cursor:pointer;
-  transition:all .2s;
-}
-.btn-prev {
-  background:rgba(255,255,255,.12);
-  color:#fff;
-  border:1px solid rgba(255,255,255,.25);
-}
-.btn-prev:hover:not(:disabled) { background:rgba(255,255,255,.22); }
-.btn-prev:disabled { opacity:.35; cursor:not-allowed; }
-.btn-next {
-  background:linear-gradient(135deg,#ff5e62,#ff9966);
-  color:#fff;
-  box-shadow:0 6px 18px rgba(255,90,90,.35);
-}
-.btn-next:hover { transform:translateY(-2px); box-shadow:0 8px 22px rgba(255,90,90,.45); }
+        .question-title {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+            text-align: center;
+        }
 
-/* 结束页 */
-.result-box { text-align:center; padding:10px 0; }
-.result-emoji { font-size:64px; margin-bottom:12px; animation:bounce 1.2s infinite; }
-@keyframes bounce {
-  0%,100% { transform:translateY(0); }
-  50% { transform:translateY(-10px); }
-}
-.result-title { font-size:24px; font-weight:800; margin-bottom:10px; }
-.result-score { font-size:17px; color:#ffd76a; margin-bottom:8px; }
-.result-detail { font-size:14px; color:rgba(255,255,255,.8); line-height:1.8; margin-bottom:10px; }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 40px;
+        }
 
-/* 装饰 */
-.deco { position:absolute; font-size:26px; user-select:none; pointer-events:none; }
+        .option {
+            padding: 18px 25px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
 
-.footer {
-  text-align:center;
-  font-size:12px;
-  color:rgba(255,255,255,.55);
-  margin-top:18px;
-}
-</style>
+        .option:hover {
+            background: rgba(255,255,255,0.25);
+            transform: translateX(5px);
+        }
+
+        .option.selected {
+            border-color: #ffd700;
+            background: rgba(255,215,0,0.2);
+        }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .btn-prev {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        .btn-next {
+            background: #ffd700;
+            color: #1a472a;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 密码页面样式 */
+        .password-input {
+            width: 100%;
+            padding: 15px;
+            border-radius: 10px;
+            border: none;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            background: rgba(255,255,255,0.9);
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background: #ffd700;
+            color: #1a472a;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .error-msg {
+            color: #ff6b6b;
+            text-align: center;
+            margin-top: 15px;
+            display: none;
+        }
+
+        /* 答案展示页面 */
+        .answers-list {
+            margin-top: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .answer-item {
+            padding: 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 12px;
+        }
+
+        .back-btn {
+            margin-top: 30px;
+            width: 100%;
+            padding: 15px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+        }
+
+        .welcome-text {
+            text-align: center;
+            font-size: 1.2rem;
+            margin-bottom: 40px;
+            line-height: 1.8;
+        }
+
+        .start-btn {
+            width: 100%;
+            padding: 18px;
+            background: #ffd700;
+            color: #1a472a;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(255,215,0,0.3);
+        }
+    </style>
 </head>
 <body>
+    <!-- 雪花效果 -->
+    <script>
+        // 生成随机雪花
+        for(let i=0; i<50; i++) {
+            const snow = document.createElement('div');
+            snow.classList.add('snowflake');
+            snow.textContent = '❄';
+            snow.style.left = Math.random()*100 + '%';
+            snow.style.animationDuration = (Math.random()*5+5) + 's';
+            snow.style.animationDelay = Math.random()*10 + 's';
+            document.body.appendChild(snow);
+        }
+    </script>
 
-<div class="card">
-  <div class="deco" style="top:14px;left:18px;">🎄</div>
-  <div class="deco" style="top:14px;right:18px;">⛄</div>
-
-  <div class="title">🎅 圣诞猜猜乐 🎅</div>
-  <div class="subtitle">关于「我」的 5 个小问题，你能答对几题？</div>
-
-  <div class="progress-wrap">
-    <div class="progress-text">
-      <span id="progressText">1 / 5</span>
-      <span>❄️ Merry Christmas</span>
+    <!-- 左上角答案查看图标 -->
+    <div class="admin-icon" onclick="showPasswordPage()">
+        <svg viewBox="0 0 24 24">
+            <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+        </svg>
     </div>
-    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-  </div>
 
-  <div id="pages"></div>
+    <div class="container">
+        <!-- 首页 -->
+        <div class="page active" id="page0">
+            <h1>🎄 圣诞小问卷 🎄</h1>
+            <p class="welcome-text">欢迎来完成这份圣诞小问卷，所有选择都是正确答案，没有分数压力，轻松享受节日氛围吧！</p>
+            <button class="start-btn" onclick="goToPage(1)">开始答题</button>
+        </div>
 
-  <div class="btns">
-    <button class="btn btn-prev" id="prevBtn" onclick="prev()" disabled>⬅ 上一题</button>
-    <button class="btn btn-next" id="nextBtn" onclick="next()">下一题 ➡</button>
-  </div>
+        <!-- 题目1 -->
+        <div class="page" id="page1">
+            <h1>🎄 问题 1</h1>
+            <p class="question-title">我是什么星座？</p>
+            <div class="options">
+                <div class="option" data-value="A">A. 双鱼</div>
+                <div class="option" data-value="B">B. 天秤</div>
+                <div class="option" data-value="C">C. 白羊</div>
+                <div class="option" data-value="D">D. 射手</div>
+            </div>
+            <div class="nav-buttons">
+                <button class="btn btn-prev" onclick="goToPage(0)">上一题</button>
+                <button class="btn btn-next" onclick="goToPage(2)">下一题</button>
+            </div>
+        </div>
 
-  <div class="footer">🎄 圣诞快乐 · 平安喜乐 🎄</div>
-</div>
+        <!-- 题目2 -->
+        <div class="page" id="page2">
+            <h1>🎄 问题 2</h1>
+            <p class="question-title">我最想去哪个地方旅游？</p>
+            <div class="options">
+                <div class="option" data-value="A">A. 纽约</div>
+                <div class="option" data-value="B">B. 海南</div>
+                <div class="option" data-value="C">C. 福建</div>
+                <div class="option" data-value="D">D. 广东</div>
+            </div>
+            <div class="nav-buttons">
+                <button class="btn btn-prev" onclick="goToPage(1)">上一题</button>
+                <button class="btn btn-next" onclick="goToPage(3)">下一题</button>
+            </div>
+        </div>
 
-<script>
-// ========== 正确答案配置（可选）==========
-// 格式：题目编号: '选项字母'，例如 1:'A' 表示第1题选A（双鱼座）为正确答案
-// 全部留空则不判分，只做趣味答题
-const ANSWERS = { 1:'', 2:'', 3:'', 4:'', 5:'' };
+        <!-- 题目3 -->
+        <div class="page" id="page3">
+            <h1>🎄 问题 3</h1>
+            <p class="question-title">我喜欢的歌手？</p>
+            <div class="options">
+                <div class="option" data-value="A">A. 孙燕姿</div>
+                <div class="option" data-value="B">B. 陈奕迅</div>
+                <div class="option" data-value="C">C. 周杰伦</div>
+                <div class="option" data-value="D">D. 侃爷维斯特</div>
+            </div>
+            <div class="nav-buttons">
+                <button class="btn btn-prev" onclick="goToPage(2)">上一题</button>
+                <button class="btn btn-next" onclick="goToPage(4)">下一题</button>
+            </div>
+        </div>
 
-// ========== 题目与选项（可自由修改）==========
-const QUESTIONS = [
-  { q:'我是什么星座？', options:['双鱼座','天秤座','白羊座','射手座'] },
-  { q:'我最想去哪个地方旅游？', options:['纽约','海南','福建','广东'] },
-  { q:'我喜欢的歌手？', options:['孙燕姿','陈奕迅','周杰伦','侃爷·维斯特'] },
-  { q:'我最喜欢的一款游戏？', options:['CS2','王者荣耀','瓦罗兰特','三国杀'] },
-  { q:'一个圣诞神秘礼物 🎁', options:['礼物一','礼物二','礼物三','礼物四'] }
-];
+        <!-- 题目4 -->
+        <div class="page" id="page4">
+            <h1>🎄 问题 4</h1>
+            <p class="question-title">我最喜欢的一款游戏？</p>
+            <div class="options">
+                <div class="option" data-value="A">A. CS2</div>
+                <div class="option" data-value="B">B. 王者荣耀</div>
+                <div class="option" data-value="C">C. 瓦罗兰特</div>
+                <div class="option" data-value="D">D. 三国杀</div>
+            </div>
+            <div class="nav-buttons">
+                <button class="btn btn-prev" onclick="goToPage(3)">上一题</button>
+                <button class="btn btn-next" onclick="goToPage(5)">下一题</button>
+            </div>
+        </div>
 
-const LETTERS = ['A','B','C','D'];
-let current = 0;            // 当前页面索引，最后一页为结果页
-const picked = {};          // {题目索引: 选中选项索引}
+        <!-- 题目5 -->
+        <div class="page" id="page5">
+            <h1>🎄 问题 5</h1>
+            <p class="question-title">一个圣诞神秘礼物？</p>
+            <div class="options">
+                <div class="option" data-value="A">A. 礼物一</div>
+                <div class="option" data-value="B">B. 礼物二</div>
+                <div class="option" data-value="C">C. 礼物三</div>
+                <div class="option" data-value="D">D. 礼物四</div>
+            </div>
+            <div class="nav-buttons">
+                <button class="btn btn-prev" onclick="goToPage(4)">上一题</button>
+                <button class="btn btn-next" onclick="saveAndFinish()">完成</button>
+            </div>
+        </div>
 
-// 飘雪特效
-function makeSnow() {
-  const chars = ['❄','❅','❆','*','✦'];
-  for (let i = 0; i < 35; i++) {
-    const s = document.createElement('div');
-    s.className = 'snowflake';
-    s.textContent = chars[Math.floor(Math.random() * chars.length)];
-    s.style.left = Math.random() * 100 + 'vw';
-    s.style.fontSize = (8 + Math.random() * 14) + 'px';
-    s.style.animationDuration = (6 + Math.random() * 10) + 's';
-    s.style.animationDelay = (-Math.random() * 10) + 's';
-    s.style.opacity = 0.4 + Math.random() * 0.5;
-    document.body.appendChild(s);
-  }
-}
-makeSnow();
+        <!-- 完成页面 -->
+        <div class="page" id="page6">
+            <h1>🎅 圣诞快乐！</h1>
+            <p class="welcome-text">你已经完成了所有题目，你的答案已经被保存啦，祝你拥有一个美好的圣诞节！</p>
+            <button class="start-btn" onclick="goToPage(0)">返回首页</button>
+        </div>
 
-// 构建题目页 + 结果页
-function build() {
-  const wrap = document.getElementById('pages');
+        <!-- 密码验证页面 -->
+        <div class="page" id="passwordPage">
+            <h1>🔐 答案查看</h1>
+            <p class="welcome-text">请输入管理员密码以查看所有收集到的答案</p>
+            <input type="password" class="password-input" id="passwordInput" placeholder="请输入密码">
+            <button class="submit-btn" onclick="checkPassword()">确认提交</button>
+            <p class="error-msg" id="errorMsg">密码错误，请重新输入</p>
+        </div>
 
-  QUESTIONS.forEach((item, i) => {
-    const page = document.createElement('div');
-    page.className = 'page';
-    page.innerHTML = `
-      <span class="q-badge">🎄 第 ${i + 1} 题 / 共 ${QUESTIONS.length} 题</span>
-      <div class="question">${item.q}</div>
-      <div class="options">
-        ${item.options.map((opt, j) => `
-          <button class="option" data-q="${i}" data-o="${j}">
-            <span class="letter">${LETTERS[j]}</span>
-            <span>${opt}</span>
-          </button>`).join('')}
-      </div>`;
-    wrap.appendChild(page);
-  });
+        <!-- 答案展示页面 -->
+        <div class="page" id="answersPage">
+            <h1>📋 所有答案</h1>
+            <div class="answers-list" id="answersList"></div>
+            <button class="back-btn" onclick="goToPage(0)">返回首页</button>
+        </div>
+    </div>
 
-  const end = document.createElement('div');
-  end.className = 'page';
-  end.innerHTML = `
-    <div class="result-box">
-      <div class="result-emoji">🎁</div>
-      <div class="result-title">全部答完啦！</div>
-      <div class="result-score" id="scoreText"></div>
-      <div class="result-detail" id="detailText"></div>
-      <button class="btn btn-next" onclick="restart()">🔄 再玩一次</button>
-    </div>`;
-  wrap.appendChild(end);
-}
+    <script>
+        // 全局变量
+        let currentPage = 0;
+        let userAnswers = {};
+        const ADMIN_PASSWORD = "宋江波";
+        const QUESTIONS = [
+            "我是什么星座？",
+            "我最想去哪个地方旅游？",
+            "我喜欢的歌手？",
+            "我最喜欢的一款游戏？",
+            "一个圣诞神秘礼物？"
+        ];
 
-// 选项点击
-document.getElementById('pages').addEventListener('click', (e) => {
-  const opt = e.target.closest('.option');
-  if (!opt) return;
-  const q = +opt.dataset.q, o = +opt.dataset.o;
-  picked[q] = o;
-  document.querySelectorAll(`.option[data-q="${q}"]`).forEach(el => el.classList.remove('selected'));
-  opt.classList.add('selected');
-});
+        // 初始化选项点击事件
+        document.querySelectorAll('.option').forEach(option => {
+            option.addEventListener('click', function() {
+                // 移除同组其他选中状态
+                this.parentElement.querySelectorAll('.option').forEach(opt => {
+                    opt.classList.remove('selected');
+                });
+                // 添加当前选中状态
+                this.classList.add('selected');
+                // 保存答案
+                const pageNum = parseInt(this.closest('.page').id.replace('page', ''));
+                userAnswers[pageNum] = this.dataset.value;
+            });
+        });
 
-// 切换页面
-function show() {
-  const pages = document.querySelectorAll('.page');
-  pages.forEach((p, i) => p.classList.toggle('active', i === current));
+        // 页面跳转函数
+        function goToPage(pageNum) {
+            // 隐藏所有页面
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            // 显示目标页面
+            document.getElementById('page' + pageNum).classList.add('active');
+            currentPage = pageNum;
+        }
 
-  const isEnd = current === QUESTIONS.length;
-  document.getElementById('prevBtn').disabled = current === 0;
-  document.getElementById('nextBtn').style.display = isEnd ? 'none' : 'inline-block';
-  if (!isEnd) {
-    document.getElementById('nextBtn').textContent =
-      current === QUESTIONS.length - 1 ? '🎁 查看结果' : '下一题 ➡';
-  }
+        // 显示密码页面
+        function showPasswordPage() {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById('passwordPage').classList.add('active');
+        }
 
-  const fill = document.getElementById('progressFill');
-  const txt = document.getElementById('progressText');
-  if (isEnd) {
-    fill.style.width = '100%';
-    txt.textContent = '🎉 完成！';
-    showResult();
-  } else {
-    fill.style.width = ((current + 1) / QUESTIONS.length * 100) + '%';
-    txt.textContent = (current + 1) + ' / ' + QUESTIONS.length;
-  }
-}
+        // 密码验证
+        function checkPassword() {
+            const inputPwd = document.getElementById('passwordInput').value;
+            if(inputPwd === ADMIN_PASSWORD) {
+                showAllAnswers();
+            } else {
+                document.getElementById('errorMsg').style.display = 'block';
+            }
+        }
 
-function next() { if (current < QUESTIONS.length) current++; show(); }
-function prev() { if (current > 0) current--; show(); }
+        // 展示所有答案
+        function showAllAnswers() {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById('answersPage').classList.add('active');
+            
+            // 从localStorage获取所有保存的答案
+            const allAnswers = JSON.parse(localStorage.getItem('allChristmasAnswers') || '[]');
+            const answersList = document.getElementById('answersList');
+            answersList.innerHTML = '';
+            
+            if(allAnswers.length === 0) {
+                answersList.innerHTML = '<p style="text-align:center;opacity:0.7;">目前还没有收集到任何答案</p>';
+                return;
+            }
 
-// 结果页判分
-function showResult() {
-  let correct = 0;
-  const lines = [];
-  QUESTIONS.forEach((item, i) => {
-    const answer = ANSWERS[i + 1];
-    if (answer && answer !== '') {
-      const rightIdx = LETTERS.indexOf(answer);
-      const isRight = picked[i] === rightIdx;
-      if (isRight) correct++;
-      lines.push('第' + (i + 1) + '题 ' + (isRight ? '✅ 答对' : '❌ 答错'));
-    }
-  });
+            // 渲染所有答案
+            allAnswers.forEach((answerSet, index) => {
+                const item = document.createElement('div');
+                item.className = 'answer-item';
+                item.innerHTML = `
+                    <h3>第 ${index+1} 位答题者的答案</h3>
+                    <p>1. ${QUESTIONS[0]} → ${answerSet[1] || '未选择'}</p>
+                    <p>2. ${QUESTIONS[1]} → ${answerSet[2] || '未选择'}</p>
+                    <p>3. ${QUESTIONS[2]} → ${answerSet[3] || '未选择'}</p>
+                    <p>4. ${QUESTIONS[3]} → ${answerSet[4] || '未选择'}</p>
+                    <p>5. ${QUESTIONS[4]} → ${answerSet[5] || '未选择'}</p>
+                `;
+                answersList.appendChild(item);
+            });
+        }
 
-  document.getElementById('scoreText').textContent =
-    lines.length > 0 ? '🎯 答对 ' + correct + ' / ' + lines.length + ' 题' : '';
-  document.getElementById('detailText').textContent =
-    lines.length > 0 ? lines.join('　·　') : '在代码里填好正确答案后，这里会自动显示得分哦～';
-}
-
-function restart() {
-  current = 0;
-  Object.keys(picked).forEach(k => delete picked[k]);
-  document.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
-  show();
-}
-
-build();
-show();
-</script>
+        // 保存答案并完成
+        function saveAndFinish() {
+            // 获取之前所有保存的答案
+            const allAnswers = JSON.parse(localStorage.getItem('allChristmasAnswers') || '[]');
+            // 添加当前用户的答案
+            allAnswers.push(userAnswers);
+            // 保存回localStorage
+            localStorage.setItem('allChristmasAnswers', JSON.stringify(allAnswers));
+            // 跳转到完成页面
+            goToPage(6);
+        }
+    </script>
 </body>
 </html>
